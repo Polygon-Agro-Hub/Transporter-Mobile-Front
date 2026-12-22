@@ -502,7 +502,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
 
         {/* Show retry button only if it's not an auth error */}
         {!error.includes("Account not found") &&
-        !error.includes("No authentication token") ? (
+          !error.includes("No authentication token") ? (
           <TouchableOpacity
             onPress={fetchProfileData}
             className="bg-[#FFC83D] px-6 py-3 rounded-full"
@@ -620,6 +620,24 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
           {/* Earnings card & info note - Only for Light Weight Driver */}
           {jobRole !== ROLES.HEAVY_WEIGHT_DRIVER && (
             <>
+              {/* Wallet balance */}
+              <View
+                className="mx-4 mt-6 rounded-2xl p-4"
+                style={{
+                  backgroundColor:
+                    Number(profileData?.walletBalance ?? 0) < 0 ? "#A3232C" : "#111827",
+                }}
+              >
+                <Text className="text-white font-bold text-base mb-2">
+                  Wallet Balance
+                </Text>
+                <Text className="text-white/60 text-xs">Current Balance</Text>
+                <Text className="text-white font-bold text-xl">
+                  {Number(profileData?.walletBalance ?? 0) < 0 ? "- " : ""}
+                  Rs.{" "}
+                  {formatCurrency(Math.abs(Number(profileData?.walletBalance ?? 0)))}
+                </Text>
+              </View>
               <View
                 className="mx-4 mt-6 bg-white rounded-2xl border border-[#FFFFFF] p-4 "
                 style={{
@@ -700,8 +718,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
               icon="person"
               value={
                 profileData
-                  ? `${profileData.firstNameEnglish || ""} ${
-                      profileData.lastNameEnglish || ""
+                  ? `${profileData.firstNameEnglish || ""} ${profileData.lastNameEnglish || ""
                     }`.trim()
                   : "Not available"
               }

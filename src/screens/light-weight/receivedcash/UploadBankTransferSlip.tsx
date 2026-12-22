@@ -80,7 +80,13 @@ const UploadBankTransferSlip: React.FC = () => {
   const navigation = useNavigation<UploadBankTransferSlipNavigationProp>();
   const insets = useSafeAreaInsets();
   const route = useRoute();
-  const routeParams = route.params as { amount?: number | string } | undefined;
+  const routeParams = route.params as
+    | {
+        amount?: number | string;
+        codAmount?: number;
+        outstandingDue?: number;
+      }
+    | undefined;
 
   const rawAmount = routeParams?.amount;
   const parsedAmount =
@@ -246,14 +252,10 @@ const UploadBankTransferSlip: React.FC = () => {
     // If image is HEIC/HEIF, convert to JPEG so that mobile preview and upload work reliably
     if (isHeicImage(cleanFileName, mimeType, uri)) {
       try {
-        const manipResult = await ImageManipulator.manipulateAsync(
-          uri,
-          [],
-          {
-            format: ImageManipulator.SaveFormat.JPEG,
-            compress: 0.9,
-          },
-        );
+        const manipResult = await ImageManipulator.manipulateAsync(uri, [], {
+          format: ImageManipulator.SaveFormat.JPEG,
+          compress: 0.9,
+        });
 
         const baseName = cleanFileName.replace(/\.[^/.]+$/, "");
         const safeJpgName = `${baseName.replace(/[^a-zA-Z0-9._-]/g, "_")}.jpg`;
@@ -265,7 +267,11 @@ const UploadBankTransferSlip: React.FC = () => {
 
         try {
           const manipInfo = await FileSystem.getInfoAsync(manipResult.uri);
-          if (manipInfo.exists && typeof manipInfo.size === "number" && manipInfo.size > 0) {
+          if (
+            manipInfo.exists &&
+            typeof manipInfo.size === "number" &&
+            manipInfo.size > 0
+          ) {
             sizeMB = (manipInfo.size / (1024 * 1024)).toFixed(1);
           }
         } catch {}
@@ -277,7 +283,10 @@ const UploadBankTransferSlip: React.FC = () => {
           type: "image",
         };
       } catch (convErr) {
-        console.warn("Could not convert HEIC to JPEG on client, fallback to original:", convErr);
+        console.warn(
+          "Could not convert HEIC to JPEG on client, fallback to original:",
+          convErr,
+        );
         // Fallback to original HEIC file since backend s3upload converts HEIC server-side
         const sizeMB =
           originalSizeBytes > 0
@@ -301,7 +310,11 @@ const UploadBankTransferSlip: React.FC = () => {
     if (sizeMB === "—") {
       try {
         const fileInfo = await FileSystem.getInfoAsync(uri);
-        if (fileInfo.exists && typeof fileInfo.size === "number" && fileInfo.size > 0) {
+        if (
+          fileInfo.exists &&
+          typeof fileInfo.size === "number" &&
+          fileInfo.size > 0
+        ) {
           sizeMB = (fileInfo.size / (1024 * 1024)).toFixed(1);
         }
       } catch (e) {
@@ -385,7 +398,8 @@ const UploadBankTransferSlip: React.FC = () => {
         copyToCacheDirectory: true,
       });
 
-      if (result.canceled || !result.assets || result.assets.length === 0) return;
+      if (result.canceled || !result.assets || result.assets.length === 0)
+        return;
 
       const asset = result.assets[0];
 
@@ -462,27 +476,22 @@ const UploadBankTransferSlip: React.FC = () => {
       "Select Upload Source",
       "Choose how you want to upload your bank transfer slip",
       [
-        {
-          text: "Take Photo",
-          onPress: takePhoto,
-        },
-        {
-          text: "Photo Library",
-          onPress: pickImage,
-        },
-        {
-          text: "Browse Files / PDF",
-          onPress: pickDocument,
-        },
-        {
-          text: "Cancel",
-          style: "cancel",
-        },
+        { text: "Take Photo", onPress: takePhoto },
+        { text: "Photo Library", onPress: pickImage },
+        { text: "Browse Files / PDF", onPress: pickDocument },
+        { text: "Cancel", style: "cancel" },
       ],
     );
   };
 
   const removeFile = () => setFile(null);
+
+  const handleHelp = () => {
+    navigation.navigate("CashHandOverGuidelines", {
+      amount: routeParams?.codAmount ?? receivedAmount ?? 0,
+      outstandingDue: routeParams?.outstandingDue ?? 0,
+    });
+  };
 
   const openPdfExternally = async () => {
     if (!file || file.type !== "pdf") return;
@@ -555,8 +564,6 @@ const UploadBankTransferSlip: React.FC = () => {
         fileMime = "image/heic";
       } else if (ext === "heif") {
         fileMime = "image/heif";
-      } else {
-        fileMime = "image/jpeg";
       }
 
       const fileName = file.name || `transfer_slip.${ext}`;
@@ -617,9 +624,20 @@ const UploadBankTransferSlip: React.FC = () => {
     <View className="flex-1 bg-white">
       <CustomHeader
         title="Upload Bank Transfer Slip"
+        titleStyle={{ fontSize: 18 }}
         navigation={navigation}
         onBackPress={() => navigation.goBack()}
-        showBackButton={true}
+        sideWidth={64}
+        rightComponent={
+          <TouchableOpacity
+            onPress={handleHelp}
+            className="flex-row items-center"
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            <Ionicons name="help-circle" size={20} color="#1877F2" />
+            <Text className="ml-1 text-sm text-[#1877F2]">Help</Text>
+          </TouchableOpacity>
+        }
       />
 
       <ScrollView
