@@ -415,22 +415,27 @@ const UploadBankTransferSlip: React.FC = () => {
           return;
         }
 
-        const safeName = sanitizeFileName(
+        const rawSafeName = sanitizeFileName(
           asset.name,
           asset.uri,
           `Transfer_Slip_${Date.now()}.pdf`,
         );
+        const safeName = rawSafeName.toLowerCase().endsWith(".pdf")
+          ? rawSafeName
+          : `${rawSafeName}.pdf`;
 
         let finalUri = asset.uri;
-        try {
-          const localUri = `${FileSystem.cacheDirectory}${safeName.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
-          await FileSystem.copyAsync({
-            from: asset.uri,
-            to: localUri,
-          });
-          finalUri = localUri;
-        } catch (err) {
-          console.error("Failed to copy PDF file:", err);
+        if (!asset.uri.startsWith("file://") && FileSystem.cacheDirectory) {
+          try {
+            const localUri = `${FileSystem.cacheDirectory}slip_${Date.now()}_${safeName.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+            await FileSystem.copyAsync({
+              from: asset.uri,
+              to: localUri,
+            });
+            finalUri = localUri;
+          } catch (err) {
+            console.error("Failed to copy PDF file:", err);
+          }
         }
 
         let sizeMB =
@@ -536,7 +541,13 @@ const UploadBankTransferSlip: React.FC = () => {
       return;
     }
 
-    if (!isSupportedFileFormat(file.name, null, file.uri)) {
+    if (
+      !isSupportedFileFormat(
+        file.name,
+        file.type === "pdf" ? "application/pdf" : null,
+        file.uri,
+      )
+    ) {
       showInvalidFormatAlert();
       return;
     }
@@ -553,8 +564,9 @@ const UploadBankTransferSlip: React.FC = () => {
       const formData = new FormData();
       const fileUri = file.uri;
       const ext =
-        file.name.split(".").pop()?.toLowerCase() ||
-        (file.type === "pdf" ? "pdf" : "jpg");
+        file.type === "pdf"
+          ? "pdf"
+          : file.name.split(".").pop()?.toLowerCase() || "jpg";
       let fileMime = "image/jpeg";
       if (file.type === "pdf" || ext === "pdf") {
         fileMime = "application/pdf";
