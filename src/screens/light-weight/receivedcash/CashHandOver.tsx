@@ -75,100 +75,96 @@ const CashHandOver: React.FC = () => {
 
   const hasPendingOrders = pendingCategories.length > 0;
 
-  const fetchCashHandOverData = useCallback(async () => {
+  const loadCashHandOverData = useCallback(async () => {
     try {
       const token = await AsyncStorage.getItem("token");
       if (!token) {
         Alert.alert("Error", "Please login again");
+        setWalletBalance(0);
+        setWalletLoaded(true);
         return;
       }
 
-      const response = await axios.get(
-        `${environment.API_BASE_URL}api/home/get-received-cash`,
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
+      const headers = { Authorization: `Bearer ${token}` };
 
-      if (response.data.status === "success") {
-        const validItems = (response.data.data || [])
-          .filter((item: any) => parseFloat(item.amount) > 0)
-          .map((item: any) => ({
-            id: String(item.id),
-            orderId: item.invoNo || `#${item.orderId}`,
-            received: parseFloat(item.amount) || 0,
-            earned: parseFloat(item.earned) || 0,
-          }));
+      const receivedCashPromise = axios
+        .get(`${environment.API_BASE_URL}api/home/get-received-cash`, {
+          headers,
+        })
+        .then((response) => {
+          if (response.data.status === "success") {
+            const validItems = (response.data.data || [])
+              .filter((item: any) => parseFloat(item.amount) > 0)
+              .map((item: any) => ({
+                id: String(item.id),
+                orderId: item.invoNo || `#${item.orderId}`,
+                received: parseFloat(item.amount) || 0,
+                earned: parseFloat(item.earned) || 0,
+              }));
 
-        setOrders(validItems);
-      } else {
-        Alert.alert("Error", "Failed to fetch received cash");
-      }
-    } catch (error: any) {
-      console.log("Error fetching cash hand over data:", error);
-      Alert.alert(
-        "Error",
-        error.response?.data?.message || "Failed to fetch data",
-      );
-      setOrders([]);
+            setOrders(validItems);
+          } else {
+            Alert.alert("Error", "Failed to fetch received cash");
+          }
+        })
+        .catch((error: any) => {
+          console.log("Error fetching cash hand over data:", error);
+          Alert.alert(
+            "Error",
+            error.response?.data?.message || "Failed to fetch data",
+          );
+          setOrders([]);
+        });
+
+      const amountStatusPromise = axios
+        .get(`${environment.API_BASE_URL}api/home/get-amount`, { headers })
+        .then((response) => {
+          if (response.data.status === "success") {
+            const data = response.data.data || {};
+            setReturnOrders(data.returnOrders || 0);
+            setTodoOrders(data.todoOrders || 0);
+            setHoldOrders(data.holdOrders || 0);
+            setOnTheWayOrders(data.onTheWayOrders || 0);
+          }
+        })
+        .catch((error: any) => {
+          console.log("Error fetching amount status data:", error);
+        });
+
+      // Wallet balance comes from collectionofficer.walletBalance (display only)
+      const walletBalancePromise = axios
+        .get(`${environment.API_BASE_URL}api/auth/get-profile`, { headers })
+        .then((response) => {
+          setWalletBalance(Number(response.data.data?.walletBalance) || 0);
+        })
+        .catch((error: any) => {
+          console.log("Error fetching wallet balance:", error);
+          setWalletBalance(0);
+        })
+        .finally(() => {
+          setWalletLoaded(true);
+        });
+
+      await Promise.all([
+        receivedCashPromise,
+        amountStatusPromise,
+        walletBalancePromise,
+      ]);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
   }, []);
 
-  const fetchAmountStatusData = useCallback(async () => {
-    try {
-      const token = await AsyncStorage.getItem("token");
-      if (!token) return;
-
-      const response = await axios.get(
-        `${environment.API_BASE_URL}api/home/get-amount`,
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
-
-      if (response.data.status === "success") {
-        const data = response.data.data || {};
-        setReturnOrders(data.returnOrders || 0);
-        setTodoOrders(data.todoOrders || 0);
-        setHoldOrders(data.holdOrders || 0);
-        setOnTheWayOrders(data.onTheWayOrders || 0);
-      }
-    } catch (error: any) {
-      console.log("Error fetching amount status data:", error);
-    }
-  }, []);
-
-  // Wallet balance comes from collectionofficer.walletBalance (display only)
-  const fetchWalletBalance = useCallback(async () => {
-    try {
-      const token = await AsyncStorage.getItem("token");
-      if (!token) return;
-
-      const response = await axios.get(
-        `${environment.API_BASE_URL}api/auth/get-profile`,
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
-
-      setWalletBalance(Number(response.data.data?.walletBalance) || 0);
-      setWalletLoaded(true);
-    } catch (error: any) {
-      console.log("Error fetching wallet balance:", error);
-    }
-  }, []);
-
   useFocusEffect(
     useCallback(() => {
-      fetchCashHandOverData();
-      fetchAmountStatusData();
-      fetchWalletBalance();
-    }, [fetchCashHandOverData, fetchAmountStatusData, fetchWalletBalance]),
+      loadCashHandOverData();
+    }, [loadCashHandOverData]),
   );
 
   const onRefresh = () => {
-    setWalletLoaded(false);
     setRefreshing(true);
-    fetchCashHandOverData();
-    fetchAmountStatusData();
-    fetchWalletBalance();
+    loadCashHandOverData();
   };
 
   const handleHelp = () => {
