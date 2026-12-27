@@ -275,7 +275,7 @@ PLATFORMS
   x86_64-linux-musl
 
 DEPENDENCIES
-  fastlane (~> 2.225)
+  fastlane (~> 2.243)
 
 BUNDLED WITH
    2.6.9
