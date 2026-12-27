@@ -50,13 +50,13 @@ jobs:
 
       # ─────────────────────────────────────────────────────────────────
       # STEP 2: Set up Ruby
-      # ruby/setup-ruby automatically reads the ruby-version from Gemfile
+      # ruby/setup-ruby reads the shared version from .ruby-version
       # bundler-cache: true speeds up builds by caching installed gems
       # ─────────────────────────────────────────────────────────────────
       - name: "💎 Set up Ruby"
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "3.2.2"
+          ruby-version-file: ".ruby-version"
           bundler-cache: true   # Caches gems between runs — saves 2-3 min
 
       # ─────────────────────────────────────────────────────────────────
