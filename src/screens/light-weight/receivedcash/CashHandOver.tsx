@@ -135,11 +135,13 @@ const CashHandOver: React.FC = () => {
       const walletBalancePromise = axios
         .get(`${environment.API_BASE_URL}api/auth/get-profile`, { headers })
         .then((response) => {
-          setWalletBalance(Number(response.data.data?.walletBalance) || 0);
+          const rawBalance = response.data?.data?.walletBalance;
+          if (rawBalance !== undefined && rawBalance !== null) {
+            setWalletBalance(Number(rawBalance) || 0);
+          }
         })
         .catch((error: any) => {
           console.log("Error fetching wallet balance:", error);
-          setWalletBalance(0);
         })
         .finally(() => {
           setWalletLoaded(true);
@@ -219,7 +221,7 @@ const CashHandOver: React.FC = () => {
           message="Loading Cash Received Details"
           fullScreen={true}
         />
-      ) : orders.length === 0 ? (
+      ) : orders.length === 0 && walletBalance === 0 ? (
         <View className="flex-1 items-center justify-center px-6">
           <Text className="text-gray-400 text-sm">
             --No Cash Received Today--
@@ -290,67 +292,77 @@ const CashHandOver: React.FC = () => {
               )}
             </View>
 
-            {/* Order list */}
-            <View className="mt-4" style={{ gap: 12 }}>
-              {orders.map((order) => (
-                <View
-                  key={order.id}
-                  className="rounded-2xl border border-[#D5D9E4] overflow-hidden"
-                >
-                  <View className="px-3 pt-3 pb-2">
-                    <Text className="text-sm text-[#4E4E4E]">
-                      Order ID : #{order.orderId.replace(/^#/, "")}
-                    </Text>
-                  </View>
+            {/* Order list or empty cash message */}
+            {orders.length === 0 ? (
+              <View className="items-center justify-center py-12 px-6">
+                <Text className="text-gray-400 text-sm">
+                  --No Cash Received Today--
+                </Text>
+              </View>
+            ) : (
+              <View className="mt-4" style={{ gap: 12 }}>
+                {orders.map((order) => (
+                  <View
+                    key={order.id}
+                    className="rounded-2xl border border-[#D5D9E4] overflow-hidden"
+                  >
+                    <View className="px-3 pt-3 pb-2">
+                      <Text className="text-sm text-[#4E4E4E]">
+                        Order ID : #{order.orderId.replace(/^#/, "")}
+                      </Text>
+                    </View>
 
-                  <View className="h-px bg-[#D5D9E4]" />
+                    <View className="h-px bg-[#D5D9E4]" />
 
-                  <View className="px-3 py-3">
-                    <Text className="text-sm text-[#415069]">Received :</Text>
-                    <Text className="text-base font-semibold text-gray-900">
-                      Rs. {formatNumberWithCommas(order.received)}
-                    </Text>
+                    <View className="px-3 py-3">
+                      <Text className="text-sm text-[#415069]">Received :</Text>
+                      <Text className="text-base font-semibold text-gray-900">
+                        Rs. {formatNumberWithCommas(order.received)}
+                      </Text>
+                    </View>
                   </View>
-                </View>
-              ))}
-            </View>
+                ))}
+              </View>
+            )}
           </ScrollView>
 
           {/* Total and upload button */}
-          <View className="px-4 pb-6 pt-3 bg-white border-t border-[#D5D9E4]">
-            <View className="flex-row items-center justify-between px-3 mb-3">
-              <View className="flex-1 mr-2">
-                <Text className="text-sm font-semibold text-gray-900">
-                  Total Need to Pay
+          {(orders.length > 0 || isDue) && (
+            <View className="px-4 pb-6 pt-3 bg-white border-t border-[#D5D9E4]">
+              <View className="flex-row items-center justify-between px-3 mb-3">
+                <View className="flex-1 mr-2">
+                  <Text className="text-sm font-semibold text-gray-900">
+                    Total Need to Pay
+                  </Text>
+                  <Text className="text-[11px] text-gray-900">{payNote}</Text>
+                </View>
+                <Text className="text-lg font-bold text-gray-900">
+                  {walletLoaded
+                    ? `Rs. ${formatNumberWithCommas(totalToPay)}`
+                    : "..."}
                 </Text>
-                <Text className="text-[11px] text-gray-900">{payNote}</Text>
               </View>
-              <Text className="text-lg font-bold text-gray-900">
-                {walletLoaded
-                  ? `Rs. ${formatNumberWithCommas(totalToPay)}`
-                  : "..."}
-              </Text>
-            </View>
 
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={handleUploadSlip}
-              disabled={!walletLoaded}
-              className="bg-[#F7CA21] rounded-full py-3.5 flex-row items-center justify-center"
-              style={{
-                shadowColor: "#000",
-                shadowOffset: { width: 0, height: 2 },
-                shadowOpacity: 0.3,
-                shadowRadius: 4,
-                elevation: 5,
-              }}
-            >
-              <FontAwesome6 name="upload" size={18} color="#1f2937" />
-              <Text className="text-gray-900 font-semibold">
-                {"  "}Upload Transfer Slip
-              </Text>
-            </TouchableOpacity>
-          </View>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={handleUploadSlip}
+                disabled={!walletLoaded}
+                className="bg-[#F7CA21] rounded-full py-3.5 flex-row items-center justify-center"
+                style={{
+                  shadowColor: "#000",
+                  shadowOffset: { width: 0, height: 2 },
+                  shadowOpacity: 0.3,
+                  shadowRadius: 4,
+                  elevation: 5,
+                }}
+              >
+                <FontAwesome6 name="upload" size={18} color="#1f2937" />
+                <Text className="text-gray-900 font-semibold">
+                  {"  "}Upload Transfer Slip
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
         </>
       )}
 
