@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { View, ActivityIndicator, Text, StyleSheet } from "react-native";
 import { WebView } from "react-native-webview";
 import * as FileSystem from "expo-file-system/legacy";
+import { File as ExpoFile } from "expo-file-system";
 
 interface PdfViewerProps {
   uri: string;
@@ -125,14 +126,59 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ uri }) => {
           const destination = `${FileSystem.cacheDirectory}${fileFilename}`;
           const downloadResult = await FileSystem.downloadAsync(uri, destination);
           targetLocalUri = downloadResult.uri;
+        } else if (
+          uri.startsWith("content://") &&
+          FileSystem.cacheDirectory
+        ) {
+          // ExponentFileSystem.readAsStringAsync rejects most content:// URIs with IOException;
+          // copy to cacheDirectory first so it has a file:// URI.
+          const destination = `${FileSystem.cacheDirectory}pdf_preview_${Date.now()}.pdf`;
+          try {
+            await FileSystem.copyAsync({ from: uri, to: destination });
+            targetLocalUri = destination;
+          } catch (copyErr) {
+            console.warn("Could not copy content:// PDF to cache:", copyErr);
+          }
         }
 
-        const data = await FileSystem.readAsStringAsync(targetLocalUri, {
-          encoding: "base64",
-        });
+        let data: string | null = null;
+
+        try {
+          data = await FileSystem.readAsStringAsync(targetLocalUri, {
+            encoding: FileSystem.EncodingType.Base64,
+          });
+        } catch (legacyErr) {
+          console.warn(
+            "FileSystem.readAsStringAsync failed, trying ExpoFile/fetch fallback:",
+            legacyErr,
+          );
+          try {
+            data = await new ExpoFile(targetLocalUri).base64();
+          } catch {
+            const response = await fetch(targetLocalUri);
+            const blob = await response.blob();
+            data = await new Promise<string>((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onloadend = () => {
+                const res = reader.result;
+                if (typeof res !== "string") {
+                  reject(new Error("Failed to read PDF data"));
+                  return;
+                }
+                const commaIdx = res.indexOf(",");
+                resolve(commaIdx >= 0 ? res.slice(commaIdx + 1) : res);
+              };
+              reader.onerror = () =>
+                reject(reader.error || new Error("Failed to read PDF blob"));
+              reader.readAsDataURL(blob);
+            });
+          }
+        }
+
+        const sanitizedBase64 = (data || "").replace(/\s+/g, "");
 
         if (active) {
-          setBase64(data);
+          setBase64(sanitizedBase64);
           setLoading(false);
         }
       } catch (err: any) {

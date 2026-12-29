@@ -14,6 +14,7 @@ export type RootStackParamList = {
     returnScreen?: keyof RootStackParamList;
   };
   Lanuage: undefined;
+  CashHandOverGuidelines: { amount: number; outstandingDue?: number };
   Splash: undefined;
   ComplaintsList: undefined;
   DeliverySuccessful: undefined;
@@ -88,9 +89,7 @@ export type RootStackParamList = {
   CashHandOver:{
 
   };
-  UploadBankTransferSlip: {
-    amount?: number;
-  } | undefined;
+  UploadBankTransferSlip: { amount: number; outstandingDue?: number , codAmount: number};
   BankTransferSlipStatus:{
     
   }
