@@ -123,8 +123,10 @@ export function decideUpdate({
     return NO_UPDATE;
   }
 
-  if (minimum && compareVersions(installed, minimum) < 0) {
-    return { kind: 'force', installedVersion: installed, latestVersion: latest ?? minimum };
+  // Force only when we know what the newest store version is, and the
+  // installed build is genuinely older than it.
+  if (minimum && latest && compareVersions(installed, minimum) < 0) {
+    return { kind: 'force', installedVersion: installed, latestVersion: latest };
   }
   if (latest && compareVersions(installed, latest) < 0) {
     return { kind: 'soft', installedVersion: installed, latestVersion: latest };

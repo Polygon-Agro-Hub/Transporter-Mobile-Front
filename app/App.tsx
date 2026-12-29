@@ -15,6 +15,7 @@ import axios from "axios";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import RootStackNavigator from "@/routes/Routes";
 import { AppUpdateProvider } from "@/features/app-update";
+import { getInstalledVersion, getPlatform } from "@/features/app-update/device";
 import socketService, { AccountStatusData } from "@/services/socket/socket.service";
 import { OFFICER_STATUS } from "@/constants/officer-status";
 import { ACCESS_TOKEN_EXPIRY_MS, REFRESH_TOKEN_EXPIRY_MS } from "@/constants/auth.constants";
@@ -250,8 +251,15 @@ function AppContent() {
     return () => backHandler.remove();
   }, []);
 
-  // Axios interceptor to handle token refresh and banned/rejected accounts
+  // Axios interceptors: attach app version/platform headers & handle token refresh / banned accounts
   useEffect(() => {
+    const requestInterceptor = axios.interceptors.request.use((config) => {
+      config.headers = config.headers || {};
+      config.headers["X-App-Version"] = getInstalledVersion();
+      config.headers["X-App-Platform"] = getPlatform();
+      return config;
+    });
+
     const interceptor = axios.interceptors.response.use(
       (response) => response,
       async (error) => {
@@ -450,6 +458,7 @@ function AppContent() {
     );
 
     return () => {
+      axios.interceptors.request.eject(requestInterceptor);
       axios.interceptors.response.eject(interceptor);
     };
   }, [handleAccountBanned, dispatch]);
