@@ -24,6 +24,8 @@ interface CustomHeaderProps {
   style?: any;
   backButtonBg?: string;
   backButtonColor?: string;
+  rightComponent?: React.ReactNode; // anything the screen wants on the right
+  sideWidth?: number; // width of both sides, keeps the title centered
 }
 
 const CustomHeader: React.FC<CustomHeaderProps> = ({
@@ -41,6 +43,8 @@ const CustomHeader: React.FC<CustomHeaderProps> = ({
   style,
   backButtonBg,
   backButtonColor,
+  rightComponent,
+  sideWidth = 50,
 }) => {
   const [dropdownVisible, setDropdownVisible] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState("EN");
@@ -70,20 +74,15 @@ const CustomHeader: React.FC<CustomHeaderProps> = ({
     onLanguageChange?.(languageCode);
   };
 
-  const handleLogoutPress = () => {
-    if (onLogoutPress) {
-      onLogoutPress();
-    }
-  };
-
   return (
     <View
       style={[{ backgroundColor: backgroundColor ?? undefined }, style]}
       className={`flex-row items-center justify-between px-4 py-3 relative ${
-        backgroundColor !== undefined ? "" : (dark ? "bg-black" : "bg-white")
+        backgroundColor !== undefined ? "" : dark ? "bg-black" : "bg-white"
       }`}
     >
-      <View style={{ width: 50 }}>
+      {/* Left side */}
+      <View style={{ width: sideWidth }}>
         {showBackButton && navigation && (
           <TouchableOpacity
             onPress={onBackPress ?? (() => navigation.goBack())}
@@ -103,6 +102,7 @@ const CustomHeader: React.FC<CustomHeaderProps> = ({
         )}
       </View>
 
+      {/* Title */}
       <View className="flex-1 items-center">
         <Text
           className={`text-xl font-semibold text-center ${dark ? "text-white" : "text-black"}`}
@@ -115,7 +115,8 @@ const CustomHeader: React.FC<CustomHeaderProps> = ({
         </Text>
       </View>
 
-      <View style={{ width: 50 }} className="items-end">
+      {/* Right side */}
+      <View style={{ width: sideWidth }} className="items-end">
         {showLanguageSelector && (
           <View className="relative">
             <TouchableOpacity
@@ -156,13 +157,11 @@ const CustomHeader: React.FC<CustomHeaderProps> = ({
                         index !== languages.length - 1
                           ? "border-b border-gray-100"
                           : ""
-                      }
-                      ${
+                      } ${
                         selectedLanguage === lang.code
                           ? "bg-blue-50"
                           : "bg-white"
-                      }
-                      `}
+                      }`}
                     >
                       <Text className="flex-1 text-base">{lang.name}</Text>
                       {selectedLanguage === lang.code && (
@@ -177,10 +176,12 @@ const CustomHeader: React.FC<CustomHeaderProps> = ({
         )}
 
         {showLogoutButton && (
-          <TouchableOpacity onPress={handleLogoutPress}>
+          <TouchableOpacity onPress={() => onLogoutPress?.()}>
             <MaterialIcons name="logout" size={24} color="#FF0000" />
           </TouchableOpacity>
         )}
+
+        {rightComponent}
       </View>
     </View>
   );

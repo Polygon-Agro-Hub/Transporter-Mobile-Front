@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Modal,
   Platform,
@@ -58,6 +58,16 @@ export function UpdatePrompt({
   const isDark = useColorScheme() === 'dark';
   const text = { ...DEFAULT_TEXT, ...messages };
   const isForce = mode === 'force';
+  const [allowBypass, setAllowBypass] = useState(false);
+
+  useEffect(() => {
+    if (!isForce || !visible) {
+      setAllowBypass(false);
+      return;
+    }
+    const timer = setTimeout(() => setAllowBypass(true), 10000);
+    return () => clearTimeout(timer);
+  }, [isForce, visible]);
 
   const cardBg = isDark ? '#1F242C' : '#FFFFFF';
   const primaryTextColor = isDark ? '#F9FAFB' : '#181A20';
@@ -72,7 +82,7 @@ export function UpdatePrompt({
       animationType="fade"
       statusBarTranslucent
       navigationBarTranslucent
-      onRequestClose={isForce ? () => {} : onLater}
+      onRequestClose={isForce && !allowBypass ? () => {} : onLater}
     >
       <View style={styles.overlay}>
         <View
@@ -206,7 +216,7 @@ export function UpdatePrompt({
               </View>
             </Pressable>
 
-            {!isForce && (
+            {(!isForce || allowBypass) && (
               <Pressable
                 accessibilityRole="button"
                 onPress={onLater}

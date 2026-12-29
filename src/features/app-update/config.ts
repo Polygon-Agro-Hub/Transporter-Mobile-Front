@@ -35,7 +35,7 @@ export const APP_UPDATE_CONFIG = {
    * Example: '6739123456'.
    * When you publish to App Store Connect, paste your Apple ID number here.
    */
-  iosAppStoreId: '',
+  iosAppStoreId: '6761367256',
 
   /**
    * Maximum milliseconds to wait for the version policy fetch.

@@ -39,6 +39,7 @@ import CashHandOver from "@/screens/light-weight/receivedcash/CashHandOver";
 import UploadBankTransferSlip from "@/screens/light-weight/receivedcash/UploadBankTransferSlip";
 import BankTransferSlipStatus from "@/screens/light-weight/receivedcash/BankTransferSlipStatus";
 import OrderDetailsLoadingScreen from "@/screens/light-weight/orders/OrderDetailsLoadingScreen";
+import CashHandOverGuidelines from "@/screens/light-weight/receivedcash/CashHandOverGuidelines";
 
 // --- Heavy Weight Driver Screens ---
 import HeavyDriverHome from "@/screens/heavy-weight/home/HeavyDriverHome";
@@ -202,6 +203,7 @@ export const LIGHT_WEIGHT_DRIVER_STACK_SCREENS: StackRouteConfig[] = [
   { name: "HoldOrder", component: HoldOrder, allowedRoles: [ROLES.LIGHT_WEIGHT_DRIVER, ROLES.HEAVY_WEIGHT_DRIVER] },
   { name: "MyEarnings", component: MyEarnings, allowedRoles: [ROLES.LIGHT_WEIGHT_DRIVER] },
   { name: "CashHandOver", component: CashHandOver, allowedRoles: [ROLES.LIGHT_WEIGHT_DRIVER] },
+  { name: "CashHandOverGuidelines", component: CashHandOverGuidelines, allowedRoles: [ROLES.LIGHT_WEIGHT_DRIVER] },
   { name: "UploadBankTransferSlip", component: UploadBankTransferSlip, allowedRoles: [ROLES.LIGHT_WEIGHT_DRIVER] },
   { name: "BankTransferSlipStatus", component: BankTransferSlipStatus, allowedRoles: [ROLES.LIGHT_WEIGHT_DRIVER] },
 ];
