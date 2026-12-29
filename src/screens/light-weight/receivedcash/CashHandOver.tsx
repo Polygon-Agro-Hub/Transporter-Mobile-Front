@@ -132,11 +132,21 @@ const CashHandOver: React.FC = () => {
         });
 
       // Wallet balance comes from collectionofficer.walletBalance (display only)
-      const walletBalancePromise = axios
-        .get(`${environment.API_BASE_URL}api/auth/get-profile`, { headers })
-        .then((response) => {
-          const rawBalance = response.data?.data?.walletBalance;
-          if (rawBalance !== undefined && rawBalance !== null) {
+      // Use fetch() (same as Profile.tsx) to avoid React Native axios Brotli decompression issues on Vercel
+      const walletBalancePromise = fetch(
+        `${environment.API_BASE_URL}api/auth/get-profile`,
+        {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      )
+        .then(async (response) => {
+          const data = await response.json();
+          const rawBalance = data?.data?.walletBalance;
+          if (response.ok && rawBalance !== undefined && rawBalance !== null) {
             setWalletBalance(Number(rawBalance) || 0);
           }
         })
